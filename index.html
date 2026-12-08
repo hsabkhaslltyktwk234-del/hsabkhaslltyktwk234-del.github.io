@@ -75,6 +75,15 @@ nav button.on{color:var(--b1)}
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<div id="welcome" style="display:none;position:fixed;inset:0;background:rgba(10,30,60,.55);z-index:20;align-items:center;justify-content:center;padding:16px">
+<div style="background:var(--card);color:var(--ink);border-radius:22px;padding:22px 18px;max-width:420px;width:100%;text-align:center">
+<div style="font-size:44px">👩‍⚕️🧒</div>
+<h2 style="color:var(--b1);margin:8px 0">أهلًا بيكي في رعاية طفلي</h2>
+<p style="margin:6px 0">تابعي صحة طفلك في مكان واحد: ملفه، وتطعيماته، وحرارته، وأدويته.</p>
+<p style="margin:6px 0">لو عندك سؤال، اسألي «مساعد الأم» أو ابحثي في «المساعد الصحي».</p>
+<p style="margin:6px 0;color:var(--mut);font-size:14px">التطبيق للتوعية ولا يغني عن الطبيب. في الطوارئ اتصلي بـ 123.</p>
+<button class="btn" id="wgo">يلا نبدأ</button>
+</div></div>
 <div class="app">
 
 <div class="top"><button id="back" aria-label="رجوع" style="visibility:hidden">→</button><h1 id="ttl">رعاية طفلي</h1><button aria-label="تنبيهات" id="bell">🔔</button></div>
@@ -96,6 +105,7 @@ nav button.on{color:var(--b1)}
 
 <div class="scr" id="home">
 <div class="hero"><div class="big">👩‍⚕️🧒</div><h2>معًا.. لصحة أفضل لطفلك ❤️</h2><p>إرشادات للتوعية وليست تشخيصًا</p></div>
+<div id="hcards"></div>
 <button class="btn" data-go="ai" style="margin:0 0 12px;font-size:18px">💬 مساعد الأم الذكي (ذكاء اصطناعي)</button>
 <div class="grid">
 <button class="tile t1" data-go="symptoms"><i>🌡️</i>أعراض الطفل</button>
@@ -266,7 +276,7 @@ function show(id,push){
  document.getElementById('back').style.visibility=(id==='home'||id==='auth')?'hidden':'visible';
  document.querySelector('nav').style.display=id==='auth'?'none':'flex';
  document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===id)});
- if(id==='profile')renderProfile();if(id==='meds')renderMeds();if(id==='log')renderLog();if(id==='vax')renderVax();if(id==='settings'){var cu=auth.currentUser;document.getElementById('lnk').style.display=(cu&&cu.isAnonymous)?'block':'none'}
+ if(id==='profile')renderProfile();if(id==='meds')renderMeds();if(id==='log')renderLog();if(id==='vax')renderVax();if(id==='home')renderHome();if(id==='settings'){var cu=auth.currentUser;document.getElementById('lnk').style.display=(cu&&cu.isAnonymous)?'block':'none'}
  window.scrollTo(0,0);
 }
 document.addEventListener('click',function(e){var g=e.target.closest('[data-go]');if(g){if(g.closest('nav'))stack=['home'];show(g.dataset.go)}});
@@ -427,7 +437,7 @@ var tp=document.getElementById('tp');KB.forEach(function(e,i){var b=document.cre
 document.getElementById('assist').addEventListener('click',function(e){var c=e.target.closest('.chip');if(!c)return;
  if(c.classList.contains('tp')){var el=document.getElementById('sres');el.innerHTML=kcard(KB[+c.dataset.i])+'<div class="warn">معلومات عامة للتوعية، مش تشخيص ومش بديل عن الدكتور.</div>';el.scrollIntoView({behavior:'smooth',block:'start'});return}
  document.getElementById('sq').value=c.dataset.q;ask(c.dataset.q)});
-var AI_URL='';
+var AI_URL='https://tefly-ai.madh37248.workers.dev';
 var aiHist=[];
 function aiAdd(role,text){var d=document.createElement('div');d.className='cb '+(role==='user'?'cu':'cbot');d.textContent=text;var l=document.getElementById('ailog');l.appendChild(d);d.scrollIntoView({block:'end',behavior:'smooth'});return d}
 function aiSend(){
@@ -452,6 +462,22 @@ function aiSend(){
 document.getElementById('ai').addEventListener('click',function(e){var c=e.target.closest('.aic');if(c){document.getElementById('aiq').value=c.dataset.q;aiSend()}});
 document.getElementById('aisend').onclick=aiSend;
 document.getElementById('aiq').addEventListener('keydown',function(e){if(e.key==='Enter')aiSend()});
+var TIPS=['اشربي سوائل كفاية طول اليوم، وخصوصًا لو بترضعي.','خلّي وقت لعب بسيط مع طفلك كل يوم، ده بيقوّي العلاقة والنمو.','اغسلي إيدك وإيد طفلك قبل الأكل وبعد الحمام.','نوم منتظم ليه أثر كبير على مزاج الطفل ومناعته.','اقري بصوت عالي مع طفلك، حتى لو صغير جدًا.','خلّي الأكل المتوازن قدام طفلك، وكون قدوة.','تأكدي إن أدويته (لو فيه) مكتوبة وفيها مواعيد واضحة.','الأمان قبل كل شيء: اقفلي الأدوية والمنظفات بعيد عن متناوله.','امشي أو العبي مع طفلك في الهوا الطلق لما الجو يكون مناسب.','سجّلي الحرارة وقت ما تحسي إنه تعبان، عشان تكوني عندك صورة واضحة للدكتور.'];
+function nextVax(p){if(!p.dob)return null;var now=new Date(),best=null;
+ VX.forEach(function(g){var d=new Date(p.dob);d.setMonth(d.getMonth()+g.m);var done=g.i.every(function(_,j){return p.vax&&p.vax[g.m+'_'+j]});
+  if(!done&&(!best||d<best.d)&&d>=new Date(now.getFullYear(),now.getMonth(),now.getDate()-7))best={d:d,l:g.l}});
+ return best}
+function renderHome(){var p=kid(),el=document.getElementById('hcards');if(!el)return;
+ var h='';var nv=nextVax(p);
+ if(nv)h+='<div class="card" style="margin-top:14px"><b>💉 التطعيم الجاي</b><div>'+esc(nv.l)+' — <span style="color:var(--b1);font-weight:800">'+nv.d.toLocaleDateString('ar-EG')+'</span></div></div>';
+ var l=mine(S.log).slice(-1)[0];
+ if(l){var hi=l.x.t>=38;h+='<div class="card" style="border-inline-start:6px solid '+(hi?'var(--dg)':'var(--ok)')+'"><b>🌡️ آخر حرارة: '+esc(l.x.t)+'°</b><div style="color:var(--mut);font-size:14px">'+(hi?'الحرارة عالية، راقبيها وكلمي الدكتور لو استمرت.':'الحرارة طبيعية، كملي المتابعة.')+'</div></div>'}
+ var day=Math.floor(Date.now()/86400000);
+ h+='<div class="card" style="background:var(--brand-soft,var(--card))"><b>💡 نصيحة النهارده</b><div>'+TIPS[day%TIPS.length]+'</div></div>';
+ el.innerHTML=h;
+ if(!localStorage.getItem('welcomed')){document.getElementById('welcome').style.display='flex'}
+}
+document.getElementById('wgo').onclick=function(){localStorage.setItem('welcomed','1');document.getElementById('welcome').style.display='none'};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
 </script>
 </body>
